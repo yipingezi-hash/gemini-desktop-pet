@@ -1,0 +1,270 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Gemini 星灵喵 ✦ 互动桌宠</title>
+  <link rel="stylesheet" href="/style.css" />
+</head>
+<body class="bg-galaxy">
+  <!-- Decorative starry background elements (hidden in transparent / Electron pet mode by default) -->
+  <div class="ambient-bg" id="ambientBg">
+    <div class="nebula-orb orb-gold"></div>
+    <div class="nebula-orb orb-cyan"></div>
+    <div class="nebula-orb orb-purple"></div>
+  </div>
+
+  <!-- Top Status & Utility Bar (in Electron pet mode: lightweight floating card revealed on icon hover/click) -->
+  <header class="top-bar" id="topBar">
+    <div class="pet-identity">
+      <div class="pet-badge-icon" title="左眼琥珀金 · 右眼星海蓝">✦</div>
+      <div>
+        <div class="pet-title-row">
+          <h1 class="pet-name">Gemini 星灵喵</h1>
+          <span class="level-pill" id="levelPill">Lv.1 · 亲密 20</span>
+        </div>
+        <p class="pet-subtitle">双子座异色瞳星灵 · 触碰害羞闪避，宽袖/外裙/长袜/短靴均可拖拽脱穿</p>
+      </div>
+    </div>
+
+    <div class="stats-group">
+      <div class="stat-item" title="心情值：摸头和互动可提升">
+        <span class="stat-label">💜 心情</span>
+        <div class="stat-track"><div class="stat-fill fill-mood" id="barMood" style="width: 92%"></div></div>
+        <span class="stat-val" id="valMood">92%</span>
+      </div>
+      <div class="stat-item" title="饱食度：投喂星尘饼干可补充">
+        <span class="stat-label">🐟 饱食</span>
+        <div class="stat-track"><div class="stat-fill fill-hunger" id="barHunger" style="width: 85%"></div></div>
+        <span class="stat-val" id="valHunger">85%</span>
+      </div>
+      <div class="stat-item" title="星灵能量：小憩或投喂可恢复">
+        <span class="stat-label">✦ 星能</span>
+        <div class="stat-track"><div class="stat-fill fill-energy" id="barEnergy" style="width: 96%"></div></div>
+        <span class="stat-val" id="valEnergy">96%</span>
+      </div>
+    </div>
+
+    <div class="top-actions">
+      <button type="button" class="util-btn" id="btnPomodoro" title="25分钟番茄专注陪伴">
+        🍅 <span id="pomodoroText">专注 25:00</span>
+      </button>
+      <button type="button" class="util-btn active" id="btnAutoPickup" title="开启后桌宠会自己走过去捡起地上的衣物穿回身上">
+        🧺 自动捡衣
+      </button>
+      <button type="button" class="util-btn active" id="btnVoice" title="语音朗读开关">
+        🔊 语音
+      </button>
+      <button type="button" class="util-btn" id="btnBgMode" title="切换背景（纯透明桌面 / 星空背景 / 模拟桌面）">
+        🌌 星空背景
+      </button>
+      <button type="button" class="util-btn" id="btnSettings" title="配置 Gemini API Key 与体型大小">
+        ⚙️ 设置
+      </button>
+    </div>
+  </header>
+
+  <!-- Main Interactive Stage -->
+  <main class="stage-container" id="stageContainer">
+    <canvas id="petCanvas"></canvas>
+
+    <!-- Electron Desktop Pet Mode: Tiny Floating Top Halo Trigger Icons (status peek & compact panel toggle) -->
+    <div class="pet-halo-bar" id="petHaloBar">
+      <button type="button" class="halo-chip" id="btnPeekStatus" title="悬停或点击查看等级/心情/番茄钟状态栏">
+        ✦ 状态
+      </button>
+      <button type="button" class="halo-chip" id="btnQuickPanel" title="展开/收起动作、换装与对话面板">
+        🎛️ 面板
+      </button>
+    </div>
+
+    <!-- Floating Speech Bubble that follows the pet's head -->
+    <div class="speech-bubble" id="speechBubble" title="点击可打开快捷对话">
+      <span class="bubble-star">✦</span>
+      <p class="bubble-text" id="bubbleText">
+        嗨主人喵✦ 我是你的双子座星灵桌宠 Gemini！摸摸我的猫耳朵，或者右键唤出面板跟我聊天吧～
+      </p>
+    </div>
+
+    <!-- Floating Mini Restore Button (shown only in web ?transparent=1 mode) -->
+    <button type="button" class="transparent-restore-btn" id="btnExitTransparent" title="显示控制栏">
+      ✦ 菜单
+    </button>
+  </main>
+
+  <!-- Bottom Interactive Dock (in Electron pet mode: compact edge-clamped floating panel next to the pet) -->
+  <footer class="bottom-dock" id="bottomDock">
+    <!-- Floating Header (shown only in Electron desktop pet mode) -->
+    <div class="dock-floating-header" id="dockFloatingHeader">
+      <span class="dock-floating-title">✦ 星灵喵互动控制面板</span>
+      <div class="dock-floating-tools">
+        <button type="button" class="dock-mini-btn" id="btnDragPeelMode" title="开启后左键在角色衣服上向外拖可直接脱衣；关闭时左键拖拽移动桌宠位置（也可按住 Shift+左键直接拖衣）">
+          ✋ 左键移宠
+        </button>
+        <button type="button" class="dock-mini-btn dock-close-btn" id="btnCollapseDock" title="折叠收起面板">
+          ✕ 收起
+        </button>
+      </div>
+    </div>
+
+    <!-- Full-Body State Action Buttons -->
+    <div class="action-row">
+      <button type="button" class="act-btn" data-action="idle" id="actIdle">
+        <span class="act-icon">✨</span>
+        <span>待机乖巧</span>
+      </button>
+      <button type="button" class="act-btn" data-action="wave" id="actWave">
+        <span class="act-icon">👋</span>
+        <span>开心挥手</span>
+      </button>
+      <button type="button" class="act-btn" data-action="shy" id="actShy">
+        <span class="act-icon">😳</span>
+        <span>害羞捂脸</span>
+      </button>
+      <button type="button" class="act-btn" data-action="angry_back" id="actAngryBack">
+        <span class="act-icon">💢</span>
+        <span>生气转身</span>
+      </button>
+      <button type="button" class="act-btn" data-action="feed" id="actFeed">
+        <span class="act-icon">🍪</span>
+        <span>投喂星饼</span>
+      </button>
+      <button type="button" class="act-btn active" data-action="roam" id="actRoam">
+        <span class="act-icon">🐾</span>
+        <span>自由散步</span>
+      </button>
+      <button type="button" class="act-btn" data-action="sleep" id="actSleep">
+        <span class="act-icon">💤</span>
+        <span>抱星睡觉</span>
+      </button>
+      <button type="button" class="act-btn" data-action="cry" id="actCry">
+        <span class="act-icon">😭</span>
+        <span>委屈哭哭</span>
+      </button>
+    </div>
+
+    <!-- Multi-Piece Draggable Wardrobe & Clothing Row -->
+    <div class="wardrobe-row">
+      <button type="button" class="cloth-btn" data-cloth="hairclip" id="btnClothHairclip" title="也可按住 Shift 在右侧星发饰处向外拖拽摘下">
+        <span>👑 摘星发饰</span>
+      </button>
+      <button type="button" class="cloth-btn" data-cloth="sleeves" id="btnClothSleeves" title="也可按住 Shift 在角色双臂宽袖处向外拖拽脱下">
+        <span>👘 脱下宽袖</span>
+      </button>
+      <button type="button" class="cloth-btn" data-cloth="overskirt" id="btnClothOverskirt" title="也可按住 Shift 在角色星空外裙处向外拖拽脱下">
+        <span>👗 脱下外裙</span>
+      </button>
+      <button type="button" class="cloth-btn" data-cloth="inner_dress" id="btnClothInnerDress" title="脱下白紫荷叶内衬裙">
+        <span>🥼 脱内衬裙</span>
+      </button>
+      <button type="button" class="cloth-btn" data-cloth="star_wrap" id="btnClothStarWrap" title="脱下星纱裹衬（进入侧身夹腿+双手盖住防走光态）">
+        <span>🌸 脱星纱衬</span>
+      </button>
+      <button type="button" class="cloth-btn" data-cloth="stockings" id="btnClothStockings" title="独立穿脱紫色星纹长袜（支持单穿长袜）">
+        <span>🧦 脱下长袜</span>
+      </button>
+      <button type="button" class="cloth-btn" data-cloth="boots" id="btnClothBoots" title="独立穿脱蝴蝶结短靴（支持单穿短靴）">
+        <span>👢 脱下短靴</span>
+      </button>
+      <button type="button" class="cloth-btn" data-cloth="hoodie" id="btnClothHoodie" title="换上宽松星空猫耳卫衣睡裙与猫爪拖鞋">
+        <span>🧥 星空卫衣</span>
+      </button>
+      <button type="button" class="cloth-btn cloth-reset-btn" data-cloth="wear_all" id="btnClothWearAll" title="将地上所有独立衣物一键穿回对应部位">
+        <span>✨ 一键穿好</span>
+      </button>
+    </div>
+
+    <!-- Quick Chat Chips -->
+    <div class="chips-row">
+      <button type="button" class="chip-btn" data-prompt="今日双子星运势占卜">✦ 今日星运</button>
+      <button type="button" class="chip-btn" data-prompt="写代码遇到Bug了，帮我加个油">💻 驱散Bug</button>
+      <button type="button" class="chip-btn" data-prompt="给我讲个程序员猫娘冷笑话">😺 讲个笑话</button>
+      <button type="button" class="chip-btn" data-prompt="别生气啦，转过身来给你吃星尘饼干">🍪 哄哄转身</button>
+      <button type="button" class="chip-btn" data-prompt="我有点累了想摸鱼休息一下">🍵 摸鱼安慰</button>
+    </div>
+
+    <!-- Chat Input Bar -->
+    <form class="chat-form" id="chatForm">
+      <input
+        type="text"
+        id="chatInput"
+        class="chat-input"
+        placeholder="和星灵喵对话（支持本地智能回复或 Gemini API）..."
+        maxlength="160"
+        autocomplete="off"
+      />
+      <button type="submit" class="send-btn" id="btnSend">
+        <span>发送 ✦</span>
+      </button>
+    </form>
+  </footer>
+
+  <!-- Character Right-Click Context Menu -->
+  <div class="pet-context-menu hidden" id="petContextMenu" role="menu">
+    <button type="button" class="ctx-item" id="ctxTogglePanel">
+      <span>🎛️ 展开控制面板</span>
+    </button>
+    <button type="button" class="ctx-item" id="ctxQuickChat">
+      <span>💬 打开快捷对话</span>
+    </button>
+    <div class="ctx-divider"></div>
+    <button type="button" class="ctx-item" id="ctxToggleTop">
+      <span>📌 切换置顶（已置顶 ✓）</span>
+    </button>
+    <button type="button" class="ctx-item" id="ctxToggleRoam">
+      <span>🐾 关闭自由散步</span>
+    </button>
+    <button type="button" class="ctx-item" id="ctxResetPos">
+      <span>🎯 回到默认位置</span>
+    </button>
+    <div class="ctx-divider"></div>
+    <button type="button" class="ctx-item ctx-danger" id="ctxQuitPet">
+      <span>🚪 退出桌宠</span>
+    </button>
+  </div>
+
+  <!-- Settings Modal -->
+  <div class="modal-backdrop hidden" id="settingsModal">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h2>✦ Gemini 星灵桌宠设置</h2>
+        <button type="button" class="modal-close" id="btnCloseSettings" aria-label="关闭">✕</button>
+      </div>
+      <div class="modal-body">
+        <label class="field-label" for="inputApiKey">
+          Google Gemini API Key（可选 · 留空则使用内置星灵语料库）
+        </label>
+        <input
+          type="password"
+          id="inputApiKey"
+          class="field-input"
+          placeholder="AIzaSy... (仅保存在本地浏览器 localStorage)"
+        />
+        <p class="field-hint">
+          填入后，桌宠会通过 <code>gemini-2.0-flash</code> 模型以双子座星灵猫娘人设实时回答任何问题。
+        </p>
+
+        <div class="field-group">
+          <div class="field-row">
+            <span class="field-label">桌宠体型缩放</span>
+            <span class="field-val" id="scaleLabel">100%</span>
+          </div>
+          <input type="range" id="inputScale" min="0.55" max="1.45" step="0.05" value="1.0" class="range-slider" />
+        </div>
+
+        <div class="field-group">
+          <span class="field-label">桌面宠物快捷操作指南</span>
+          <div class="code-box">左键拖拽移动位置 · 双击或右键打开面板 · 右下角托盘可设开机自启</div>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="send-btn" id="btnSaveSettings">保存设置 ✦</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="/voice-lines.js"></script>
+  <script src="/pet-engine.js"></script>
+  <script src="/app.js"></script>
+</body>
+</html>

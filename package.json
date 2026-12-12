@@ -1,0 +1,68 @@
+{
+  "name": "gemini-desktop-pet",
+  "version": "1.1.0",
+  "private": false,
+  "description": "Gemini 星灵喵 ✦ Windows 原生透明互动桌面宠物",
+  "author": "一品鸽子",
+  "license": "MIT",
+  "main": "electron/main.js",
+  "scripts": {
+    "start": "electron .",
+    "dev:pet": "node electron/dev-runner.js",
+    "dev:web": "node server.js",
+    "build:icon": "node electron/generate-icon.js",
+    "build:exe": "electron-builder --win nsis portable"
+  },
+  "build": {
+    "appId": "com.gemini.astral-neko-pet",
+    "productName": "Gemini星灵喵",
+    "directories": {
+      "output": "dist"
+    },
+    "files": [
+      "electron/main.js",
+      "electron/preload.js",
+      "electron/icon.ico",
+      "electron/icon.png",
+      "public/**/*",
+      "server.js",
+      "package.json"
+    ],
+    "asarUnpack": [
+      "electron/icon.ico",
+      "electron/icon.png"
+    ],
+    "win": {
+      "icon": "electron/icon.ico",
+      "target": [
+        {
+          "target": "nsis",
+          "arch": [
+            "x64"
+          ]
+        },
+        {
+          "target": "portable",
+          "arch": [
+            "x64"
+          ]
+        }
+      ]
+    },
+    "nsis": {
+      "artifactName": "${productName}-安装包-v${version}.exe",
+      "oneClick": false,
+      "allowToChangeInstallationDirectory": true,
+      "createDesktopShortcut": true,
+      "createStartMenuShortcut": true,
+      "shortcutName": "Gemini 星灵喵"
+    },
+    "portable": {
+      "artifactName": "${productName}-免安装桌面版-v${version}.exe"
+    }
+  },
+  "devDependencies": {
+    "electron": "^41.2.0",
+    "electron-builder": "^26.8.1"
+  }
+}
